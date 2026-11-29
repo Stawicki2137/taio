@@ -9,7 +9,7 @@ Pliki w folderze Examples/testy_poprawnosci/oczekiwane zawierają pełne wzorcow
 Zostały wyznaczone niezależnie i porównane z programem C.
 Wyniki uruchomień programu powstają bezpośrednio w folderze Examples/testy_poprawnosci.
 W trybie D BRAK oznacza wyłącznie n < k. Inne zbiory mają optymalny podział.
-W trybie A dla n < k program kończy się błędem i nie zapisuje nowego wyniku.
+W trybie A dla n < k program kończy się komunikatem o błędzie i nie zapisuje nowego wyniku.
 
 Dane dla D mają najwyżej 8 elementów w zbiorze i k <= 4.
 Największy przegląd ma najwyżej 4^8 = 65536 przypisań.

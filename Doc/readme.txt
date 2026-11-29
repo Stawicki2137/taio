@@ -50,15 +50,10 @@ zostanie zastąpione przyrostkiem _output.txt Przykładowo wywołanie
 zapisze wynik w pliku Examples/testy_poprawnosci/aproksymacja_k3_output.txt. Po poprawnym zakończeniu
 obliczeń program zastępuje wcześniejszy plik wynikowy o tej nazwie.
 
-Plik wynikowy zawiera liczbę zbiorów i k, a dla każdego zbioru jego sumę
-i elementy, następnie k wierszy podzbiorów oraz różnicę największej
-i najmniejszej sumy. Elementy zbioru zachowują kolejność wejściową.
-Elementy podzbiorów są uporządkowane nierosnąco, a wiersze podzbiorów
-są uporządkowane leksykograficznie nierosnąco według ich elementów.
+
 Gdy w trybie D liczba elementów zbioru jest mniejsza niż k,
 po wierszu z sumą i elementami zbioru pojawia się jedna linia BRAK.
-Następne zbiory są dalej przetwarzane. Oba tryby zapisują ten sam
-plik wynikowy dla danego pliku wejściowego.
+Następne zbiory są dalej przetwarzane.
 
 Błędy wejścia, odczytu lub zapisu są zgłaszane w terminalu. Po błędzie
 wcześniejszy poprawny plik wynikowy pozostaje zachowany.
@@ -76,8 +71,7 @@ Przykładowe testy uruchamiane z głównego katalogu TAIO
 .\Exe\taio.exe D .\Examples\testy_poprawnosci\dokladny_k2.txt 2
 
 Szczegółowy opis testów znajduje się w Doc/testy.txt.
-Do zamknięcia dokumentacji należy dołączyć do Doc raport w PDF
-oraz PDF-y publikacji wykorzystanych w raporcie, jeśli takie występują.
+
 
 POMIARY CZASU (sekcja Testy sprawozdania)
 

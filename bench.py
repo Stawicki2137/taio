@@ -54,8 +54,6 @@ COLUMNS_T6 = ["seria", "n", "k", "bity", "ziarno", "zbiorow", "R_A", "R_D",
               "dA_amax_sr", "dD_amax_sr", "iloraz_med", "iloraz_max"]
 
 
-# ---------------------------------------------------------------------------
-# Generator wbudowany: wierna kopia gen.c (te same argumenty -> ten sam plik).
 
 MASK64 = (1 << 64) - 1
 
