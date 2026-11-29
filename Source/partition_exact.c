@@ -1,6 +1,7 @@
 #include "partition.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 static bool next_assignment(size_t *assignment, size_t n, size_t k)
 {
@@ -48,24 +49,19 @@ PartitionStatus partition_exact(const NumberItem *items, size_t n, size_t k,
         return PARTITION_IMPOSSIBLE;
     }
     PartitionStatus status = PARTITION_NOMEM;
-    BigUInt target = BIG_UINT_INIT;
+    BigUInt best_spread = BIG_UINT_INIT;
+    BigUInt spread = BIG_UINT_INIT;
     PartitionResult candidate = PARTITION_RESULT_INIT;
     size_t *assignment = NULL;
-    for (size_t i = 0; i < n; ++i) {
-        if (big_uint_add_assign(&target, &items[i].value) != BIG_UINT_OK) {
-            goto cleanup;
-        }
-    }
-    if (big_uint_div_size(&target, k) != 0) {
-        status = PARTITION_IMPOSSIBLE;
-        goto cleanup;
-    }
+    size_t *best_assignment = NULL;
+    bool found = false;
     if (k > SIZE_MAX / sizeof(*candidate.parts) || n > SIZE_MAX / sizeof(*assignment)) {
         goto cleanup;
     }
     assignment = calloc(n, sizeof(*assignment));
+    best_assignment = malloc(n * sizeof(*best_assignment));
     candidate.parts = malloc(k * sizeof(*candidate.parts));
-    if (assignment == NULL || candidate.parts == NULL) {
+    if (assignment == NULL || best_assignment == NULL || candidate.parts == NULL) {
         goto cleanup;
     }
     for (size_t j = 0; j < k; ++j) {
@@ -80,30 +76,67 @@ PartitionStatus partition_exact(const NumberItem *items, size_t n, size_t k,
             }
             ++part->count;
         }
-        size_t j = 0;
-        while (j < k && candidate.parts[j].count > 0 &&
-               big_uint_cmp(&candidate.parts[j].sum, &target) == 0) {
-            ++j;
+        bool admissible = true;
+        const BigUInt *minimum = &candidate.parts[0].sum;
+        const BigUInt *maximum = minimum;
+        for (size_t j = 0; j < k; ++j) {
+            if (candidate.parts[j].count == 0) {
+                admissible = false;
+            }
+            if (big_uint_cmp(&candidate.parts[j].sum, minimum) < 0) {
+                minimum = &candidate.parts[j].sum;
+            }
+            if (big_uint_cmp(&candidate.parts[j].sum, maximum) > 0) {
+                maximum = &candidate.parts[j].sum;
+            }
         }
-        if (j == k) {
-            if (!collect_indices(items, n, assignment, &candidate)) {
+        if (admissible) {
+            if (big_uint_sub(&spread, maximum, minimum) != BIG_UINT_OK) {
                 goto cleanup;
             }
-            partition_result_free(out);
-            *out = candidate; 
-            candidate = (PartitionResult)PARTITION_RESULT_INIT;
-            status = PARTITION_OK;
-            goto cleanup;
+            if (!found || big_uint_cmp(&spread, &best_spread) < 0) {
+                if (big_uint_copy(&best_spread, &spread) != BIG_UINT_OK) {
+                    goto cleanup;
+                }
+                memcpy(best_assignment, assignment, n * sizeof(*assignment));
+                found = true;
+            }
+            if (best_spread.len == 0) {
+                break;
+            }
         }
-        for (j = 0; j < k; ++j) {
+        for (size_t j = 0; j < k; ++j) {
             big_uint_free(&candidate.parts[j].sum);
             candidate.parts[j].count = 0;
         }
     } while (next_assignment(assignment, n, k));
-    status = PARTITION_IMPOSSIBLE;
+
+    /* Odtworzenie sum pierwszego optymalnego kandydata po pełnym przeglądzie. */
+    for (size_t j = 0; j < k; ++j) {
+        big_uint_free(&candidate.parts[j].sum);
+        candidate.parts[j].count = 0;
+    }
+    for (size_t i = 0; i < n; ++i) {
+        PartitionPart *part = &candidate.parts[best_assignment[i]];
+        if (big_uint_add_assign(&part->sum, &items[i].value) != BIG_UINT_OK) {
+            goto cleanup;
+        }
+        ++part->count;
+    }
+    if (!collect_indices(items, n, best_assignment, &candidate)) {
+        goto cleanup;
+    }
+    candidate.spread = best_spread;
+    best_spread = (BigUInt)BIG_UINT_INIT;
+    partition_result_free(out);
+    *out = candidate;
+    candidate = (PartitionResult)PARTITION_RESULT_INIT;
+    status = PARTITION_OK;
 cleanup:
     free(assignment);
+    free(best_assignment);
     partition_result_free(&candidate);
-    big_uint_free(&target);
+    big_uint_free(&best_spread);
+    big_uint_free(&spread);
     return status;
 }

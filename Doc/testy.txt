@@ -8,7 +8,8 @@ W nazwie pliku k2, k3 lub k5 wskazuje parametr k używany do porównania.
 Pliki w folderze Examples/testy_poprawnosci/oczekiwane zawierają pełne wzorcowe wyniki.
 Zostały wyznaczone niezależnie i porównane z programem C.
 Wyniki uruchomień programu powstają bezpośrednio w folderze Examples/testy_poprawnosci.
-W trybie D BRAK oznacza brak podziału idealnego lub n < k.
+W trybie D BRAK oznacza wyłącznie n < k. Inne zbiory mają optymalny podział.
+W trybie A dla n < k program kończy się błędem i nie zapisuje nowego wyniku.
 
 Dane dla D mają najwyżej 8 elementów w zbiorze i k <= 4.
 Największy przegląd ma najwyżej 4^8 = 65536 przypisań.
@@ -48,30 +49,37 @@ dokladny_k2.txt
   Zbiór 3 — nieposortowane składniki podziału idealnego. Oczekiwane różnica 0.
   Zbiór 4 — liczniki zapewniają niepustość części. Oczekiwane różnica 0.
   Zbiór 5 — wiele rozwiązań, wybór pierwszego. Oczekiwane różnica 0.
-  Zbiór 6 — niepodzielna suma, szybkie BRAK. Oczekiwane BRAK.
-  Zbiór 7 — suma podzielna, pełny przegląd bez rozwiązania. Oczekiwane BRAK.
-  Zbiór 8 — element większy od połowy sumy, pełny przegląd. Oczekiwane BRAK.
-  Zbiór 9 — n < k. Oczekiwane BRAK.
+  Zbiór 6 — niepodzielna suma, dodatnie optimum. Oczekiwane różnica 1.
+  Zbiór 7 — suma podzielna, pełny przegląd, optimum dodatnie. Oczekiwane różnica 2.
+  Zbiór 8 — element większy od połowy sumy, pełny przegląd. Oczekiwane różnica 6.
+  Zbiór 9 — n = k, wartości 0 i 2. Oczekiwane różnica 2.
   Zbiór 10 — podział idealny i przeniesienie 64-bitowe. Oczekiwane różnica 0.
   Zbiór 11 — podział idealny na liczbach 100-cyfrowych. Oczekiwane różnica 0.
+  Zbiór 12 — nieparzysta suma, optimum 1. Oczekiwane różnica 1.
+  Zbiór 13 — wiele podziałów optymalnych, pierwsze wystąpienie. Oczekiwane różnica 1.
+  Zbiór 14 — liczba 101-cyfrowa i dodatnie optimum. Oczekiwane różnica 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999998.
 
 dokladny_k3.txt
 .\Exe\taio.exe D .\Examples\testy_poprawnosci\dokladny_k3.txt 3
   Zbiór 1 — trzy pary o sumie 7. Oczekiwane różnica 0.
   Zbiór 2 — pierwszy dopuszczalny podział samych zer. Oczekiwane różnica 0.
   Zbiór 3 — n = k, równe wartości. Oczekiwane różnica 0.
-  Zbiór 4 — suma podzielna, brak podziału idealnego. Oczekiwane BRAK.
-  Zbiór 5 — suma niepodzielna przez k. Oczekiwane BRAK.
+  Zbiór 4 — suma podzielna, brak podziału idealnego. Oczekiwane różnica 3.
+  Zbiór 5 — suma niepodzielna przez k. Oczekiwane różnica 1.
   Zbiór 6 — n < k. Oczekiwane BRAK.
   Zbiór 7 — trzy duże równe sumy. Oczekiwane różnica 0.
   Zbiór 8 — rozwiązanie z zerami i kolejność wyniku. Oczekiwane różnica 0.
+  Zbiór 9 — niepodzielna suma, dodatnie optimum. Oczekiwane różnica 3.
+  Zbiór 10 — trzy części z dodatnią minimalną różnicą. Oczekiwane różnica 7.
 
 dokladny_k4.txt
 .\Exe\taio.exe D .\Examples\testy_poprawnosci\dokladny_k4.txt 4
   Zbiór 1 — n = k, rozwiązanie istnieje. Oczekiwane różnica 0.
   Zbiór 2 — cztery pary o sumie 9. Oczekiwane różnica 0.
   Zbiór 3 — wszystkie części muszą być niepuste. Oczekiwane różnica 0.
-  Zbiór 4 — suma podzielna, pełny przegląd bez rozwiązania. Oczekiwane BRAK.
+  Zbiór 4 — suma podzielna, pełny przegląd, optimum dodatnie. Oczekiwane różnica 4.
   Zbiór 5 — n < k. Oczekiwane BRAK.
   Zbiór 6 — podział dużych liczb. Oczekiwane różnica 0.
+  Zbiór 7 — n = k, rozpiętość dodatnia. Oczekiwane różnica 4.
+  Zbiór 8 — różne sumy czterech części. Oczekiwane różnica 8.
 
