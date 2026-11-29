@@ -30,6 +30,8 @@ void partition_result_free(PartitionResult *result);
 
 PartitionStatus partition_descending(const NumberItem *items, size_t n, size_t k, PartitionResult *out);
 
+/* Pierwszy podział o najmniejszej różnicy sum. BRAK tylko dla n < k.
+ * W najgorszym razie przegląda k^n przypisań. */
 PartitionStatus partition_exact(const NumberItem *items, size_t n, size_t k, PartitionResult *out);
 
 #endif
