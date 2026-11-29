@@ -9,6 +9,7 @@ Pliki w folderze Examples/testy_poprawnosci/oczekiwane zawierają pełne wzorcow
 Zostały wyznaczone niezależnie i porównane z programem C.
 Wyniki uruchomień programu powstają bezpośrednio w folderze Examples/testy_poprawnosci.
 W trybie D BRAK oznacza wyłącznie n < k. Inne zbiory mają optymalny podział.
+W trybie A dla n < k program kończy się błędem i nie zapisuje nowego wyniku.
 
 Dane dla D mają najwyżej 8 elementów w zbiorze i k <= 4.
 Największy przegląd ma najwyżej 4^8 = 65536 przypisań.
@@ -51,7 +52,7 @@ dokladny_k2.txt
   Zbiór 6 — niepodzielna suma, dodatnie optimum. Oczekiwane różnica 1.
   Zbiór 7 — suma podzielna, pełny przegląd, optimum dodatnie. Oczekiwane różnica 2.
   Zbiór 8 — element większy od połowy sumy, pełny przegląd. Oczekiwane różnica 6.
-  Zbiór 9 — n < k. Oczekiwane BRAK.
+  Zbiór 9 — n = k, wartości 0 i 2. Oczekiwane różnica 2.
   Zbiór 10 — podział idealny i przeniesienie 64-bitowe. Oczekiwane różnica 0.
   Zbiór 11 — podział idealny na liczbach 100-cyfrowych. Oczekiwane różnica 0.
   Zbiór 12 — nieparzysta suma, optimum 1. Oczekiwane różnica 1.
