@@ -81,30 +81,46 @@ oraz PDF-y publikacji wykorzystanych w raporcie, jeśli takie występują.
 
 POMIARY CZASU (sekcja Testy sprawozdania)
 
-Generator danych testowych kompilujemy tak samo jak program:
+Pomiary wykonuje skrypt bench.py, uruchamiany z głównego katalogu TAIO.
+Wersja Exe\bench.exe nie wymaga Pythona; skrypt bench.py wymaga
+Pythona 3.8 lub nowszego (tylko biblioteka standardowa).
 
-gcc -std=c17 -Wall -Wextra -O2 -I Source gen.c Source\big_uint.c -o gen.exe
+.\Exe\bench.exe                 wszystkie serie T1..T6 (ok. 1 h)
+py bench.py                     to samo ze źródła
+py bench.py --serie T1 T6       wybrane serie
+py bench.py --pilot             szybki przebieg kontrolny (kilka minut)
 
-.\gen.exe rodzina n k R bity porzadek ziarno plik_wyjsciowy
+Skrypt testuje program Exe\taio.exe (inna ścieżka: opcja --taio).
+Serie: T1 i T2 - algorytm D (dane pesymistyczne i losowe), T3 i T4 -
+algorytm A (czas w zależności od n i od długości liczb), T5 - jakość A
+na danych z podziałem idealnym, T6 - porównanie A i D na tych samych
+zbiorach (rozpiętość i czas).
+
+Wyniki trafiają do katalogu wyniki (jeden plik CSV na serię oraz
+srodowisko.txt), pliki robocze do katalogu robocze i są usuwane po
+każdym pomiarze. Wykresy w sprawozdaniu są rysowane bezpośrednio
+z plików CSV.
+
+Dane tworzy generator wbudowany w bench.py. Plik danych można zapisać
+bez pomiarów:
+
+.\Exe\bench.exe --generuj rodzina n k R bity porzadek ziarno plik_wyjsciowy
+.\Exe\bench.exe --generuj los 20 2 10 20 los 2020 dane_los.txt
 
 Zapisuje R zbiorów po n liczb we wspólnym formacie wejściowym.
 Rodziny: pes (podział idealny nie istnieje, algorytm D przegląda wszystkie
 k^n kandydatów), los (liczby losowe z [1, 2^bity - 1], suma podzielna
 przez k), idealny (podział idealny istnieje z konstrukcji). Porządek:
 los, nier (nierosnąco), niem (niemalejąco). Te same argumenty dają zawsze
-identyczny plik, np.
+identyczny plik.
 
-.\gen.exe los 20 2 10 20 los 2020 dane_los.txt
+Ten sam generator w C (gen.c) zapisuje pliki identyczne bajt w bajt.
+Jeśli zostanie skompilowany do Exe\gen.exe, bench.py używa go zamiast
+generatora wbudowanego (szybciej przy dużych plikach):
 
-Pomiary uruchamia skrypt bench.py (Python 3, tylko biblioteka
-standardowa) z głównego katalogu TAIO; ścieżkę do programu podajemy
-opcją --taio:
+gcc -std=c17 -Wall -Wextra -O2 -I Source gen.c Source\big_uint.c -o Exe\gen.exe
 
-py bench.py --taio .\Exe\taio.exe                wszystkie serie T1..T5
-py bench.py --taio .\Exe\taio.exe --serie T1 T3  wybrane serie
-py bench.py --taio .\Exe\taio.exe --pilot        szybki przebieg kontrolny
+Plik Exe\bench.exe odtwarzamy (po zmianie bench.py) poleceniami:
 
-Wyniki trafiają do katalogu wyniki (jeden plik CSV na serię oraz
-srodowisko.txt), pliki robocze do katalogu robocze i są usuwane po
-każdym pomiarze. Wykresy w sprawozdaniu są rysowane bezpośrednio
-z plików CSV.
+py -m pip install pyinstaller
+py -m PyInstaller --onefile --name bench --distpath Exe bench.py

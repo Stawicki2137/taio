@@ -17,6 +17,7 @@
 \usepackage{algorithm}
 \usepackage{indentfirst}
 \usepackage{booktabs}
+\usepackage{placeins}
 \usepackage{pgfplots}
 \usepackage{pgfplotstable}
 \pgfplotsset{compat=1.16}
@@ -598,35 +599,58 @@ Dla $2\leq k\leq n$ jest to w szczególności
 
 \section{Kompilacja i uruchamianie programu}
 
-Program kompilujemy poleceniem:
+Źródła programu znajdują się w~katalogu \texttt{Source}, a gotowy plik wykonywalny dla
+Windows x64 w~katalogu \texttt{Exe}. Program kompilujemy (PowerShell, kompilator GCC
+z~obsługą C17) poleceniami:
+{\footnotesize
 \begin{verbatim}
-gcc -std=c17 main.c big_uint.c number_sort.c min_heap.c partition.c partition_exact.c -o taio
+cd .\Source
+gcc -std=c17 -O2 main.c big_uint.c number_sort.c min_heap.c partition.c partition_exact.c -o ..\Exe\taio.exe
+cd ..
+\end{verbatim}}
+
+Uruchomienie z~głównego katalogu projektu wymaga podania trybu algorytmu, pliku
+wejściowego i~liczby podzbiorów \(k\):
+\begin{verbatim}
+.\Exe\taio.exe A dane.txt 3
+.\Exe\taio.exe D dane.txt 3
 \end{verbatim}
 
-Uruchomienie wymaga podania trybu algorytmu, pliku wejściowego
-i liczby podzbiorów \(k\):
-\begin{verbatim}
-./taio A dane.txt 3
-./taio D dane.txt 3
-\end{verbatim}
-
-Tryb \texttt{A} uruchamia algorytm aproksymacyjny,
-a \texttt{D} algorytm dokładny. Wynik zostaje zapisany
-w pliku \texttt{dane\_output.txt}.
+Tryb \texttt{A} uruchamia algorytm aproksymacyjny, a~\texttt{D} algorytm dokładny
+(podział optymalny). Wynik zostaje zapisany w~pliku \texttt{dane\_output.txt} w~katalogu
+pliku wejściowego.
 
 \section{Testy obliczeniowe}
 
-\subsection{Sposób przeprowadzenia i powtórzenia pomiarów}
+\subsection{Uruchomienie pomiarów}
 
-Mierzymy czas działania programu uruchamianego z~linii poleceń.
-Dane tworzy generator (plik \texttt{gen.c}), który dla tych samych
-argumentów zapisuje zawsze identyczny plik we wspólnym formacie wejściowym (własny generator
-liczb pseudolosowych \emph{splitmix64} z~podanym ziarnem). Pomiary przeprowadza skrypt
-\texttt{bench.py} (Python~3). Każdy punkt pomiarowy
-\((n,k,\text{dane})\) jest wyznaczany tak samo:
+Wszystkie pomiary wykonuje skrypt \texttt{bench.py}, uruchamiany z~głównego katalogu
+projektu. Skrypt korzysta tylko z~biblioteki standardowej Pythona (wersja 3.8 lub
+nowsza). Dostępny jest też jako samodzielny plik \texttt{Exe\textbackslash bench.exe}
+(zbudowany programem PyInstaller), który nie wymaga instalowania Pythona:
+\begin{verbatim}
+.\Exe\bench.exe                 wszystkie serie T1..T6 (ok. 1 h)
+py bench.py                     to samo ze źródła
+py bench.py --serie T1 T6       wybrane serie
+py bench.py --pilot             szybki przebieg kontrolny (kilka minut)
+\end{verbatim}
+Skrypt testuje program \texttt{Exe\textbackslash taio.exe} (inną ścieżkę podaje się opcją
+\texttt{--taio}). Wyniki zapisuje w~plikach \texttt{wyniki/T1.csv}, \dots,
+\texttt{wyniki/T6.csv}, a opis środowiska w~\texttt{wyniki/srodowisko.txt}. Wykresy
+w~tym dokumencie są rysowane bezpośrednio z~tych plików, więc ponowna kompilacja
+dokumentu po pomiarach je odświeża.
+
+\subsection{Sposób przeprowadzenia pomiarów}
+
+Dane tworzy generator, który dla tych samych argumentów zapisuje zawsze identyczny plik we
+wspólnym formacie wejściowym (własny generator liczb pseudolosowych \emph{splitmix64}
+z~podanym ziarnem). Generator jest wbudowany w~\texttt{bench.py}; jego odpowiednik w~C
+(\texttt{gen.c}), jeśli zostanie skompilowany do \texttt{Exe\textbackslash gen.exe},
+jest używany zamiast niego i~zapisuje pliki identyczne bajt w~bajt. Każdy punkt
+pomiarowy \((n,k,\text{dane})\) jest wyznaczany tak samo:
 \begin{enumerate}
-    \item \texttt{gen} zapisuje plik z~\(R\) zbiorami po \(n\) liczb,
-    \item \texttt{program} przetwarza cały plik w~jednym uruchomieniu; mierzymy czas \(t\)
+    \item generator zapisuje plik z~\(R\) zbiorami po \(n\) liczb,
+    \item \texttt{taio} przetwarza cały plik w~jednym uruchomieniu; mierzymy czas \(t\)
           uruchomienia, a gdy \(t<2\)\,s, pierwsze uruchomienie jest rozgrzewką i~bierzemy
           medianę z~trzech kolejnych,
     \item czas na jeden zbiór wynosi \(T=(t-T_0)/R\), gdzie \(T_0\) jest czasem startu
@@ -634,55 +658,53 @@ liczb pseudolosowych \emph{splitmix64} z~podanym ziarnem). Pomiary przeprowadza 
           \(R\) zwiększamy, dopóki \(t\geq 0{,}5\)\,s, więc \(T\) jest \textbf{średnim czasem
           dla zbiorów tej samej wielkości}, a narzut startu procesu jest pomijalny,
     \item każdy plik wynikowy jest sprawdzany: podzbiory pokrywają zbiór, sumy i~porządek
-          wierszy są poprawne, dla algorytmu aproksymacyjnego \(\Delta\leq a_{\max}\).
+          wierszy są poprawne, dla algorytmu aproksymacyjnego \(\Delta\leq a_{\max}\),
+          a~w~serii T6 rozpiętość algorytmu dokładnego nie przekracza rozpiętości
+          algorytmu aproksymacyjnego dla tego samego zbioru.
 \end{enumerate}
 Czas \(T\) obejmuje wczytanie zbioru, obliczenie i~zapis wyniku. Seria dla algorytmu
 dokładnego kończy się na pierwszym \(n\), dla którego \(T>10\)\,s (w~serii z~kilkoma
 porządkami danych -- dla któregokolwiek z~nich). Stosujemy trzy rodziny
 danych: \texttt{pes} -- rodzina pesymistyczna z~analizy algorytmu dokładnego
-(\(a_1=\cdots=a_{n-1}=k\), \(a_n=k(n+1)\), podział idealny nie istnieje),
+(\(a_1=\cdots=a_{n-1}=k\), \(a_n=k(n+1)\); żaden kandydat nie ma \(\Delta=0\), więc
+algorytm dokładny zawsze przegląda wszystkie \(k^n\) kandydatów),
 \texttt{los} -- liczby losowe z~\([1,2^b-1]\) z~sumą podzielną przez \(k\) (ostatnia liczba
 korygowana o~mniej niż \(k\)), \texttt{idealny} -- \(k\) grup o~równych sumach wymieszanych
 losowo (podział idealny istnieje, \(\Delta^*=0\)). Dane \texttt{los} i~\texttt{idealny}
 mogą być zapisane w~kolejności losowej, nierosnącej lub niemalejącej; dla tego samego ziarna
 jest to ten sam multizbiór.
 
-{\footnotesize
-\begin{verbatim}
-gcc -std=c17 -O2 main.c big_uint.c number_sort.c min_heap.c partition.c partition_exact.c -o taio.exe
-gcc -std=c17 -O2 gen.c big_uint.c -o gen.exe
-py bench.py
-\end{verbatim}}
-\noindent Pojedynczą serię można powtórzyć poleceniem \texttt{py bench.py --serie T2}.
-Wyniki trafiają do plików \texttt{wyniki/T1.csv}, \dots, \texttt{wyniki/T5.csv}
-(każdy wiersz zawiera m.in.\ parametry generatora z~ziarnem, \(R\), \(t\), \(T_0\) i~\(T\)).
-Przedstawione wyniki
-uzyskano na komputerze z~procesorem AMD Ryzen 7 9700X. Na innym komputerze
+Przedstawione wyniki uzyskano na laptopie z~procesorem AMD Ryzen 7 4800H (Windows~11,
+pomiary w~środowisku WSL2 z~Ubuntu 24.04, gcc 13.3 z~opcją \texttt{-O2}, Python 3.12,
+pliki robocze na dysku systemu Linux, \(T_0\approx2{,}5\)\,ms). Na innym komputerze
 czasy bezwzględne będą inne, ale kształt zależności pozostaje ten sam.
 
 \pgfplotstableread[col sep=comma]{wyniki/T1.csv}\tabTjeden
 \pgfplotstableread[col sep=comma]{wyniki/T2.csv}\tabTdwa
 \pgfplotstableread[col sep=comma]{wyniki/T3.csv}\tabTtrzy
+\pgfplotstableread[col sep=comma]{wyniki/T6.csv}\tabTszesc
 
 \subsection{Algorytm dokładny}
 
 Na danych \texttt{pes} algorytm zawsze przegląda wszystkie \(k^n\) kandydatów
 (rys.~\ref{fig:t1}). W~skali logarytmicznej punkty układają się w~proste: zwiększenie \(n\)
-o~jeden wydłuża czas średnio \(2{,}05\), \(3{,}13\), \(4{,}29\) i~\(5{,}31\) razy dla
-\(k=2,3,4,5\), czyli nieco bardziej niż \(k\) razy, bo rośnie też liczba operacji na
+o~jeden wydłuża czas średnio \(2{,}0\), \(3{,}1\), \(4{,}2\) i~\(5{,}3\) razy dla
+\(k=2,3,4,5\), czyli niewiele bardziej niż \(k\) razy, bo rośnie też liczba operacji na
 jednego kandydata. Prawy wykres pokazuje czas przypadający na jednego kandydata,
-\(T/k^n\): rośnie on w~przybliżeniu liniowo z~\(n\) (od około 40 do 90\,ns), co odpowiada
-kosztowi \(\Theta(n+k)\) sprawdzenia kandydata i~potwierdza oszacowanie
-\(\Theta\bigl((n+k)\,k^n\bigr)\). Na składnik niezależny od \(n\) składa się m.in.\ obsługa
-\(k\) sum jako liczb dowolnej precyzji, których pamięć w~implementacji jest zwalniana
-i~przydzielana na nowo dla każdego kandydata. Największe \(n\), dla których czas nie
-przekracza 10\,s, wynoszą 26, 17, 13 i~11 odpowiednio dla \(k=2,3,4,5\).
+\(T/k^n\). Wynosi on 340--600\,ns i~rośnie z~\(n\) powoli (dla \(k=3,4,5\) około
+1,5 razy w~badanym zakresie), co odpowiada kosztowi \(\Theta(n+k)\) sprawdzenia kandydata
+z~dużym składnikiem stałym i~potwierdza oszacowanie \(\Theta\bigl((n+k)\,k^n\bigr)\). Na
+składnik stały składa się obsługa \(k\) sum jako liczb dowolnej precyzji (ich pamięć jest
+zwalniana i~przydzielana na nowo dla każdego kandydata) oraz wyznaczenie rozpiętości
+i~porównanie jej z~najlepszą dotąd. Dla \(k=2\) i~najmniejszych \(n\) iloraz jest zawyżony
+przez wczytanie i~zapis zbioru. Największe \(n\), dla których czas nie przekracza 10\,s,
+wynoszą 24, 15, 12 i~10 odpowiednio dla \(k=2,3,4,5\).
 
 \begin{figure}[htbp]
     \centering
     \begin{tikzpicture}
         \begin{semilogyaxis}[dwa, name=lewy, xlabel={liczba elementów \(n\)},
-                ylabel={czas na zbiór \(T\) [s]}, legend pos=north west]
+                ylabel={czas na zbiór \(T\) [s]}, legend pos=south east]
             \addplot+[discard if not={k}{2}] table[x=n, y=t_na_zbior_s]{\tabTjeden};
             \addlegendentry{\(k=2\)}
             \addplot+[discard if not={k}{3}] table[x=n, y=t_na_zbior_s]{\tabTjeden};
@@ -713,16 +735,18 @@ Na danych losowych \texttt{los} (\(b=20\), czyli wartości do około \(10^6\)) c
 przede wszystkim od tego, czy podział idealny istnieje (rys.~\ref{fig:t2}). Dla \(k=3\)
 żaden z~badanych zbiorów nie miał podziału idealnego, więc we wszystkich porządkach czas
 jest równy czasowi pełnego przeglądu (linia \texttt{pes}). Dla \(k=2\) do \(n=18\) podział
-idealny ma mniej niż 2\% zbiorów, w~przedziale \(n=19\)--\(24\) odsetek ten szybko rośnie
-(w~próbach po 10--20 zbiorów od 0\% do 100\%), a od \(n=25\) podział idealny mają wszystkie
-zbiory. Algorytm kończy się wtedy na pierwszym podziale o~rozpiętości \(\Delta=0\) i~czas rośnie
-znacznie wolniej niż \(2^n\), co pozwoliło dojść do \(n=33\) (pełny przegląd trwałby dla
-tego \(n\) około 15\,min). O~czasie decyduje wówczas kolejność elementów. Dla \(n=33\)
-średni czas wynosi 10,1\,s przy porządku nierosnącym (takim, jakiego używa algorytm
-aproksymacyjny), 1,0\,s przy losowym i~0,48\,s przy niemalejącym. Wynika to z~kolejności
-przeglądania kandydatów: najszybciej zmienia się przydział ostatnich elementów, więc gdy na
-końcu stoją największe liczby, podział o~równych sumach zostaje znaleziony wcześniej.
-Dla największych \(n\) każdy punkt jest średnią z~10 zbiorów, stąd widoczny rozrzut.
+idealny ma mniej niż 0,1\% zbiorów, w~przedziale \(n=19\)--\(24\) odsetek ten szybko rośnie
+(w~próbach po 10 zbiorów od 0\% do 100\%), a od \(n=25\) podział idealny mają wszystkie
+zbiory. Algorytm kończy się wtedy na pierwszym podziale o~rozpiętości \(\Delta=0\) i~czas
+przestaje rosnąć jak \(2^n\), co pozwoliło dojść do \(n=29\) (pełny przegląd trwałby dla
+tego \(n\) około 5\,min). O~czasie decyduje wówczas kolejność elementów. Dla \(n=29\)
+średni czas wynosi 10,8\,s przy porządku nierosnącym (takim, jakiego używa algorytm
+aproksymacyjny), 4,2\,s przy losowym i~2,2\,s przy niemalejącym; porządek nierosnący jest
+najwolniejszy dla każdego \(n\geq26\). Wynika to z~kolejności przeglądania kandydatów:
+najszybciej zmienia się przydział ostatnich elementów, więc gdy na końcu stoją najmniejsze
+liczby, kolejne kandydaty różnią się sumami tylko nieznacznie, a podział o~równych sumach
+wymaga zmiany przydziału dużych liczb z~początku. Dla największych \(n\) każdy punkt jest
+średnią z~10 zbiorów, stąd widoczny rozrzut.
 
 \begin{figure}[htbp]
     \centering
@@ -767,11 +791,11 @@ Dla największych \(n\) każdy punkt jest średnią z~10 zbiorów, stąd widoczn
 \subsection{Algorytm aproksymacyjny}
 
 W~wymaganym zakresie \(5\leq n\leq 200\) (rys.~\ref{fig:t3}, po lewej) czas na zbiór
-rośnie praktycznie liniowo, od około 1,6\,\(\mu\)s dla \(n=5\) do 54--59\,\(\mu\)s dla
-\(n=200\). Wpływ \(k\) jest mały: dla \(k=10\) czas jest zwykle o~kilka do kilkunastu
-procent dłuższy niż dla \(k=2\). Dane już posortowane nierosnąco są przetwarzane zwykle
-o~10--15\% szybciej. Prawy wykres obejmuje zakres do
-\(n=10^6\); linia przerywana to \(c\,n\log_2 n\) ze stałą \(c=20{,}65\)\,ns dobraną tak,
+rośnie praktycznie liniowo, od około 9,4\,\(\mu\)s dla \(n=5\) do 280--300\,\(\mu\)s dla
+\(n=200\). Wpływ \(k\) jest mały: dla \(k=10\) czas jest zwykle o~około 10\% dłuższy niż
+dla \(k=2\). Dane już posortowane nierosnąco są przetwarzane zwykle o~10--15\% szybciej.
+Prawy wykres obejmuje zakres do
+\(n=10^6\); linia przerywana to \(c\,n\log_2 n\) ze stałą \(c=127\)\,ns dobraną tak,
 aby przechodziła przez punkt \(n=10^5\). Tabela~\ref{tab:t3} podaje iloraz
 \(T/(n\log_2 n)\) dla wybranych \(n\).
 
@@ -782,24 +806,25 @@ aby przechodziła przez punkt \(n=10^5\). Tabela~\ref{tab:t3} podaje iloraz
         & \multicolumn{2}{c}{\(T\) [ms]} & \multicolumn{2}{c}{\(T/(n\log_2 n)\) [ns]} \\
         \(n\) & dane losowe & posortowane & dane losowe & posortowane \\
         \midrule
-        \(10^3\) & 0,284 & 0,227 & 28,5 & 22,8 \\
-        \(10^4\) & 3,03 & 2,27 & 22,8 & 17,1 \\
-        \(10^5\) & 34,3 & 23,5 & 20,7 & 14,1 \\
-        \(10^6\) & 664 & 271 & 33,3 & 13,6 \\
+        \(10^3\) & 1,41 & 1,23 & 141 & 124 \\
+        \(10^4\) & 15,7 & 11,5 & 118 & 86 \\
+        \(10^5\) & 211 & 124 & 127 & 75 \\
+        \(10^6\) & 2725 & 1301 & 137 & 65 \\
         \bottomrule
     \end{tabular}
     \caption{Algorytm aproksymacyjny, \(k=3\), \(b=64\): czas na zbiór dla dużych \(n\).}
     \label{tab:t3}
 \end{table}
 
-Iloraz \(T/(n\log_2 n)\) maleje aż do \(n\approx2\cdot10^5\), bo w~mierzonym czasie
-przeważa składnik liniowy: wczytanie i~zapis liczb w~postaci dziesiętnej oraz przydział
-pamięci dla każdej liczby. Sam składnik \(n\log n\) (sortowanie) jest więc w~tym zakresie
-słabo widoczny. Dla danych losowych przy \(n\geq5\cdot10^5\) iloraz rośnie, a dla danych
-posortowanych pozostaje stały (około 13,5\,ns). Przyczyną są najpewniej chybienia w~pamięci
-podręcznej podczas sortowania losowo ułożonych liczb, a nie sam algorytm. Pomiary są
-zgodne z~oszacowaniem \(O\bigl(n\log n\,(b+\log n)\bigr)\), a zbiór z~milionem liczb
-algorytm przetwarza w~czasie poniżej 1\,s.
+Dla danych posortowanych iloraz \(T/(n\log_2 n)\) maleje w~całym zakresie (od 124 do
+65\,ns), a dla danych losowych do \(n\approx2\cdot10^4\), bo w~mierzonym czasie przeważa
+składnik liniowy: wczytanie i~zapis liczb w~postaci dziesiętnej oraz przydział pamięci dla
+każdej liczby. Sam składnik \(n\log n\) (sortowanie) jest więc w~tym zakresie słabo
+widoczny. Dla danych losowych przy \(n\geq5\cdot10^4\) iloraz powoli rośnie (do 137\,ns
+przy \(n=10^6\)). Przyczyną są najpewniej chybienia w~pamięci podręcznej podczas sortowania
+losowo ułożonych liczb, a nie sam algorytm. Pomiary są zgodne z~oszacowaniem
+\(O\bigl(n\log n\,(b+\log n)\bigr)\), a zbiór z~milionem liczb algorytm przetwarza
+w~1,3--2,7\,s.
 
 \begin{figure}[htbp]
     \centering
@@ -827,9 +852,9 @@ algorytm przetwarza w~czasie poniżej 1\,s.
             \addplot+[mark size=1pt, discard if not={k}{3}, discard if not={porzadek}{nier}]
                 table[x=n, y=t_na_zbior_s]{\tabTtrzy};
             \addlegendentry{\(k=3\), posortowane}
-            % n = 10^x, c n log2 n = 20,65 ns * 10^x * x * log2(10)
+            % n = 10^x, c n log2 n = 127 ns * 10^x * x * log2(10)
             \addplot[black, dashed, domain=0.7:6, samples=30]
-                ({10^x}, {2.065e-8*3.321928*x*10^x});
+                ({10^x}, {1.27e-7*3.321928*x*10^x});
             \addlegendentry{\(c\,n\log_2 n\)}
         \end{loglogaxis}
     \end{tikzpicture}
@@ -839,8 +864,8 @@ algorytm przetwarza w~czasie poniżej 1\,s.
 \end{figure}
 
 Tabela~\ref{tab:t4} pokazuje wpływ długości liczb \(b\) przy \(n=10^5\) i~\(k=3\).
-Do \(b=256\) czas rośnie wolniej niż liniowo, bo przeważają koszty niezależne od \(b\),
-a powyżej szybciej: podwojenie \(b\) z~512 do 1024 wydłuża czas 2,6 razy. Wynika to
+Do \(b=512\) czas rośnie wolniej niż liniowo, bo przeważają koszty niezależne od \(b\),
+a powyżej szybciej: podwojenie \(b\) z~512 do 1024 wydłuża czas 2,3 razy. Wynika to
 z~zamiany zapisu dziesiętnego na binarny i~z~powrotem przy wczytywaniu i~zapisie. Koszt
 tej zamiany dla jednej liczby rośnie jak \(b^2\), podczas gdy operacje samego algorytmu
 (porównania i~dodawania sum) mają koszt \(O(b)\).
@@ -851,7 +876,7 @@ tej zamiany dla jednej liczby rośnie jak \(b^2\), podczas gdy operacje samego a
         \toprule
         \(b\) [bity] & 16 & 32 & 64 & 128 & 256 & 512 & 1024 \\
         \midrule
-        \(T\) [ms] & 23,3 & 27,5 & 35,0 & 48,6 & 84,6 & 187,5 & 494,6 \\
+        \(T\) [ms] & 161 & 175 & 206 & 267 & 456 & 901 & 2104 \\
         \bottomrule
     \end{tabular}
     \caption{Algorytm aproksymacyjny, \(n=10^5\), \(k=3\), dane \texttt{los}: czas na zbiór
@@ -867,7 +892,8 @@ tylko w~6\% (\(k=2\)) i~5\% (\(k=3\)) zbiorów dla \(n=10\), a dla \(n\geq20\) w
 (tab.~\ref{tab:t5}). Średni iloraz \(\Delta_{\mathrm{alg}}/a_{\max}\) jest natomiast mały
 i~maleje w~przybliżeniu jak \(1/n\), więc gwarancja \(\Delta_{\mathrm{alg}}\leq a_{\max}\)
 jest w~praktyce spełniona z~dużym zapasem. Z~kolei algorytm dokładny zawsze znajduje
-podział idealny, jeśli on istnieje, ale tylko dla niewielkich \(n\).
+podział optymalny (w~szczególności idealny, jeśli on istnieje), ale tylko dla niewielkich
+\(n\). Oba algorytmy porównujemy bezpośrednio w~następnym punkcie.
 
 \begin{table}[htbp]
     \centering
@@ -886,30 +912,109 @@ podział idealny, jeśli on istnieje, ale tylko dla niewielkich \(n\).
     \label{tab:t5}
 \end{table}
 
+\subsection{Porównanie algorytmu aproksymacyjnego z~dokładnym}
+
+Seria T6 uruchamia oba algorytmy na tych samych zbiorach \texttt{los} (\(b=20\), po 100
+zbiorów dla każdego \(n\) i~\(k=2,3,4\)); dla danego \(k\) kończy się, gdy algorytm dokładny
+potrzebuje ponad 0,25\,s na zbiór. Algorytm dokładny wyznacza rozpiętość optymalną
+\(\Delta^*\), co pozwala bezpośrednio ocenić jakość algorytmu aproksymacyjnego
+(rys.~\ref{fig:t6}). We wszystkich zbiorach zachodzi \(\Delta^*\leq\Delta_{\mathrm{alg}}\).
+
+Algorytm aproksymacyjny znajduje podział optymalny prawie zawsze tylko wtedy, gdy \(n\) jest
+niewiele większe od \(k\): dla \(n=4\) we wszystkich zbiorach, a dla \(k=4\) jeszcze
+w~88\% zbiorów przy \(n=8\). Ze wzrostem \(n\) odsetek ten szybko maleje: dla \(k=2\)
+wynosi 9\% przy \(n=10\) i~0\% od \(n=12\), dla \(k=3\) -- 3\% przy \(n=10\). Przyczyną
+jest szybki spadek \(\Delta^*\): im więcej elementów, tym więcej podziałów i~tym bliżej
+podziału idealnego. Dla \(k=2\) średnie \(\Delta^*/a_{\max}\) spada z~0,24 przy \(n=4\)
+do \(7\cdot10^{-6}\) przy \(n=20\) (gdzie 11\% zbiorów ma \(\Delta^*=0\)), podczas gdy
+\(\Delta_{\mathrm{alg}}/a_{\max}\) maleje tylko z~0,24 do 0,034. Iloraz
+\(\Delta_{\mathrm{alg}}/\Delta^*\) (liczony dla zbiorów z~\(\Delta^*>0\)) nie jest więc
+ograniczony: jego mediana dla \(k=2\) rośnie z~1 przy \(n\leq6\) do 14 przy \(n=10\)
+i~około 4700 przy \(n=20\), a maksimum przekracza \(8\cdot10^4\). Pomiary potwierdzają, że
+algorytm nie ma stałego multiplikatywnego współczynnika aproksymacji, a właściwą miarą
+jego jakości jest gwarancja addytywna: dla \(n\geq8\) średnie
+\(\Delta_{\mathrm{alg}}/a_{\max}\) nie przekracza 0,11, 0,17 i~0,24 odpowiednio dla
+\(k=2,3,4\). Czas działania różni się natomiast o~kilka rzędów wielkości: algorytm
+aproksymacyjny potrzebuje na zbiór 5--20\,\(\mu\)s, a dokładny przy największych badanych
+\(n\) 0,45\,s (\(k=2\), \(n=20\)), 0,72\,s (\(k=3\), \(n=13\)) i~0,52\,s (\(k=4\),
+\(n=10\)), czyli \(2\cdot10^4\)--\(6\cdot10^4\) razy więcej.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}
+        \begin{semilogyaxis}[dwa, name=lewy, xlabel={\(n\)},
+                ylabel={średnie \(\Delta/a_{\max}\)}, legend pos=south west,
+                legend columns=2, legend style={font=\scriptsize}, ymin=1e-6, ymax=1.5,
+                unbounded coords=discard]
+            \addplot[blue, mark=*, mark size=1.2pt, discard if not={k}{2}]
+                table[x=n, y=dA_amax_sr]{\tabTszesc};
+            \addlegendentry{A, \(k=2\)}
+            \addplot[blue, dashed, mark=o, mark size=1.2pt, discard if not={k}{2}]
+                table[x=n, y=dD_amax_sr]{\tabTszesc};
+            \addlegendentry{D, \(k=2\)}
+            \addplot[red, mark=square*, mark size=1.2pt, discard if not={k}{3}]
+                table[x=n, y=dA_amax_sr]{\tabTszesc};
+            \addlegendentry{A, \(k=3\)}
+            \addplot[red, dashed, mark=square, mark size=1.2pt, discard if not={k}{3}]
+                table[x=n, y=dD_amax_sr]{\tabTszesc};
+            \addlegendentry{D, \(k=3\)}
+            \addplot[black!70, mark=triangle*, mark size=1.4pt, discard if not={k}{4}]
+                table[x=n, y=dA_amax_sr]{\tabTszesc};
+            \addlegendentry{A, \(k=4\)}
+            \addplot[black!70, dashed, mark=triangle, mark size=1.4pt, discard if not={k}{4}]
+                table[x=n, y=dD_amax_sr]{\tabTszesc};
+            \addlegendentry{D, \(k=4\)}
+        \end{semilogyaxis}
+        \begin{axis}[dwa, prawy, xlabel={\(n\)}, ylabel={zbiory z~\(\Delta_{\mathrm{alg}}=\Delta^*\) [\%]},
+                ymin=-3, ymax=103, legend pos=north east]
+            \addplot[blue, mark=*, mark size=1.2pt, discard if not={k}{2}]
+                table[x=n, y expr=\thisrow{odsetek_A_opt}*100]{\tabTszesc};
+            \addlegendentry{\(k=2\)}
+            \addplot[red, mark=square*, mark size=1.2pt, discard if not={k}{3}]
+                table[x=n, y expr=\thisrow{odsetek_A_opt}*100]{\tabTszesc};
+            \addlegendentry{\(k=3\)}
+            \addplot[black!70, mark=triangle*, mark size=1.4pt, discard if not={k}{4}]
+                table[x=n, y expr=\thisrow{odsetek_A_opt}*100]{\tabTszesc};
+            \addlegendentry{\(k=4\)}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Algorytm aproksymacyjny (A) i~dokładny (D) na tych samych zbiorach \texttt{los}
+             (\(b=20\), po 100 zbiorów dla każdego \(n\), \texttt{wyniki/T6.csv}). Po lewej
+             średnia rozpiętość względem \(a_{\max}\) (D daje \(\Delta^*\)), po prawej odsetek
+             zbiorów, dla których A znalazł podział optymalny.}
+    \label{fig:t6}
+\end{figure}
+
+\FloatBarrier
 
 
 \section{Wnioski}
 
 \begin{itemize}
     \item Algorytm dokładny zwraca podział optymalny -- w~szczególności znajduje podział
-          idealny dokładnie wtedy, gdy istnieje -- ale jego
-          pesymistyczny czas \(\Theta\bigl(n\,k^n\bigr)\) rośnie wykładniczo, co potwierdzają
-          pomiary. Największe \(n\), dla których pełny przegląd mieści się w~10\,s, wynoszą
-          26, 17, 13 i~11 dla \(k=2,3,4,5\). Gdy podział idealny istnieje, algorytm kończy
-          się wcześniej dzięki wczesnemu wyjściu przy \(\Delta=0\), a jego czas silnie zależy od kolejności elementów wejścia (dla
-          \(k=2\) i~danych losowych udało się dojść do \(n=33\)).
-    \item Algorytm aproksymacyjny działa w~czasie \(O\bigl(n\log n\,(b+\log n)\bigr)\)
-          i~przetwarza zbiór z~milionem liczb w~czasie poniżej 1\,s. Dla długich liczb
-          w~mierzonym czasie przeważa zamiana zapisu dziesiętnego na binarny przy wczytywaniu
-          i~zapisie, a nie samo obliczenie.
-    \item Gwarancja \(\Delta_{\mathrm{alg}}\leq a_{\max}\) jest addytywna -- stały
-          multiplikatywny współczynnik aproksymacji nie istnieje. W~testach rozpiętość była
-          jednak znacznie mniejsza od \(a_{\max}\) i~malała w~przybliżeniu jak \(1/n\),
-          choć podział idealny algorytm znajdował rzadko (najwyżej 6\% zbiorów dla \(n=10\),
-          żadnego dla \(n\geq20\)).
-    \item Oba algorytmy się uzupełniają: dokładny nadaje się do małych zbiorów, gdy
-          wymagany jest podział idealny, a aproksymacyjny -- do dużych zbiorów, gdy wystarczy
-          podział o~małej rozpiętości sum.
+          idealny dokładnie wtedy, gdy istnieje -- ale jego pesymistyczny czas
+          \(\Theta\bigl(n\,k^n\bigr)\) rośnie wykładniczo, co potwierdzają pomiary: każdy
+          kolejny element wydłuża pełny przegląd nieco ponad \(k\) razy. Na użytym komputerze
+          pełny przegląd mieści się w~10\,s tylko dla \(n\leq24\), 15, 12 i~10 przy
+          \(k=2,3,4,5\). Gdy podział idealny istnieje, algorytm kończy się wcześniej
+          (wczesne wyjście przy \(\Delta=0\)), a jego czas zależy wtedy od kolejności
+          elementów wejścia (dla \(k=2\) i~danych losowych doszliśmy do \(n=29\)).
+    \item Algorytm aproksymacyjny działa w~czasie \(O\bigl(n\log n\,(b+\log n)\bigr)\):
+          w~wymaganym zakresie \(n\leq200\) przetwarza zbiór w~około 0,3\,ms lub krócej,
+          a zbiór z~milionem liczb w~1,3--2,7\,s. Dla długich liczb przeważa w~nim zamiana
+          zapisu dziesiętnego na binarny przy wczytywaniu i~zapisie.
+    \item Porównanie na tych samych zbiorach pokazuje, że algorytm aproksymacyjny jest
+          optymalny tylko dla \(n\) niewiele większych od \(k\) (dla \(k=2\) od \(n=12\) nie
+          znalazł optimum w~żadnym ze 100 zbiorów), a iloraz
+          \(\Delta_{\mathrm{alg}}/\Delta^*\) rośnie bez ograniczenia. Stały multiplikatywny
+          współczynnik aproksymacji nie istnieje; obowiązuje gwarancja addytywna
+          \(\Delta_{\mathrm{alg}}\leq a_{\max}\), spełniona w~testach z~dużym zapasem
+          (rozpiętość malała w~przybliżeniu jak \(1/n\), na danych z~podziałem idealnym do
+          0,3--0,7\% \(a_{\max}\) przy \(n=200\)).
+    \item Oba algorytmy się uzupełniają: dokładny daje optimum dla małych zbiorów (około
+          20 elementów przy \(k=2\), mniej dla większych \(k\)), a aproksymacyjny, już wtedy
+          rzędu \(10^4\) razy szybszy, nadaje się do dużych zbiorów, gdy wystarczy
+          rozpiętość mała względem \(a_{\max}\).
 \end{itemize}
 
 \section{Podział pracy}
